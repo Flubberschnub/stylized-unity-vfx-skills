@@ -1,0 +1,4 @@
+interface:
+  display_name: "VFX Art Direction"
+  short_description: "Direct game VFX with presets or an original style"
+  default_prompt: "Use $vfx-art-direction to design a distinctive visual style and a concept sheet for my game effect."

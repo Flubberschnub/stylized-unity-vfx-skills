@@ -1,0 +1,4 @@
+interface:
+  display_name: "Stylized Unity VFX"
+  short_description: "Build and compare stylized effects in Unity"
+  default_prompt: "Use $stylized-unity-vfx to prototype a readable effect in Unity and compare the motion with the original."
