@@ -1,0 +1,53 @@
+# Stylized Unity VFX skills
+
+Two Codex skills for designing game effects, building them in Unity and comparing the result with the concept. Use either on its own or pass a motion brief from one to the other.
+
+| Skill | Start here when you want to… |
+| --- | --- |
+| [`$vfx-art-direction`](skills/vfx-art-direction/SKILL.md) | Explore a visual identity, turn references into prompts, design a style from scratch or plan a sequence of key poses. Works independently of Unity. |
+| [`$stylized-unity-vfx`](skills/stylized-unity-vfx/SKILL.md) | Build or refine an effect with VFX Graph, Particle Systems, trails, meshes and shaders. Check its timing, camera readability and behavior on interruption. |
+
+## Install
+
+[Download the ZIP](https://github.com/Flubberschnub/stylized-unity-vfx-skills/archive/refs/heads/main.zip) or clone this repository. Copy either or both directories from `skills/` into your project's `.agents/skills/` directory. Keep the contents of each folder together.
+
+```text
+.agents/skills/
+├── stylized-unity-vfx/
+│   ├── SKILL.md
+│   ├── agents/
+│   ├── references/
+│   └── scripts/
+└── vfx-art-direction/
+    ├── SKILL.md
+    ├── agents/
+    └── references/
+```
+
+Open the project in Codex and invoke a skill by name. Image generation requires an available image tool. Authoring and testing in Unity depend on the editor access and packages available in your project.
+
+## Try a concept
+
+> Use $vfx-art-direction to design a heavy ground impact. Use cel cutouts for the broken pressure rim and painted vapor for the displaced dust. Keep the warning circle visible and the effect dimmer than the player’s attack. Give me a four-pose sheet and a prompt for each pose.
+
+Choose from [seven presets](skills/vfx-art-direction/references/presets.md) or [develop an original style](skills/vfx-art-direction/references/original-direction.md). The [brief templates](skills/vfx-art-direction/references/brief.md) cover camera, scale, motion, timing and handoff.
+
+## Bring it into Unity
+
+> Use $stylized-unity-vfx to prototype the chosen impact on a prefab variant. Keep the existing hit timing. Compare the original and the variant from the gameplay camera, including a cancelled windup and a rapid replay.
+
+The [authoring guide](skills/stylized-unity-vfx/references/authoring.md) covers how to choose an effect layer for each part of the motion.
+
+## Compare captures offline
+
+The optional viewer uses Python 3.9+ and the standard library. From the repository root, supply two folders of matching PNG or JPEG frames with consecutive numeric suffixes. This example assumes a 60 fps capture with at least 37 frames.
+
+```sh
+python skills/stylized-unity-vfx/scripts/compare.py current candidate --fps 60 --cue "36=Impact" -o compare.html
+```
+
+Open `compare.html` in a browser to step through the takes, blend them or drag a wipe between them. The [comparison guide](skills/stylized-unity-vfx/references/review.md) also covers aligning a still concept with a moving capture. The HTML embeds every source image, including pixels outside a crop. Check the contents before sharing.
+
+## Inspiration
+
+The concept and overlay workflow draws inspiration from [YorusDevs’ demonstration](https://www.youtube.com/watch?v=8SPHFJUQk1s) and the [Stylized Niagara VFX skill](https://github.com/yorusd1/yoruskills/tree/main/skills/stylized-niagara-vfx). The video contains rapid flashes.
