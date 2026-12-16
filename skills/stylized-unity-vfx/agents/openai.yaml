@@ -1,4 +1,4 @@
 interface:
   display_name: "Stylized Unity VFX"
-  short_description: "Build and review animated 3D effects from concept art"
-  default_prompt: "Use $stylized-unity-vfx to build one original 3D effect from my concept in Unity and compare the motion against it."
+  short_description: "Build animated 3D effects in approved stages"
+  default_prompt: "Use $stylized-unity-vfx to build one original 3D effect from my concept in Unity, one stage at a time, and wait for my approval at each gate."

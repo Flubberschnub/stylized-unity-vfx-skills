@@ -33,6 +33,28 @@ The adjacent JSON reports decoded size, frame rate, registration and overlap, pe
 
 Read the 10th, 50th and 90th percentiles of V. Vivid coverage uses S ≥ 90 and V ≥ 110. Bright coverage uses V ≥ 235. All three use the 0–255 scale. Compare these numbers before and after a correction under the same exposure and registration.
 
+## Measure tones and follow one part
+
+`measure.py` works on folders of numbered PNG, JPEG or WebP frames. It needs NumPy and Pillow, not OpenCV.
+
+Sample two to four main tones from the concept. Measure the same region in both pictures. Use `rect:LEFT,TOP,WIDTH,HEIGHT` or `ring:X,Y,INNER,OUTER`, each in its own picture's pixels. A ring suits the rim of an orb.
+
+```sh
+python scripts/measure.py tones concept.png take/ --tone core=#EAFBFF --tone body=#1E6EEB --tone deep=#0B2C7A --concept-region ring:512,400,180,300 --film-region ring:960,520,110,184 --ignore "#39424C" --frame 24 --frame 36 --frame 48 -o tones.json
+```
+
+Name the floor and backdrop of **both** pictures with `--ignore`. Without it a gray floor can pass for a muted tone and swamp the result. `counted` shows how much of the region is left as effect. `other` collects effect pixels far from every tone. If either looks wrong, fix the region, the tones or the ignored colors before reading the shares. Do not raise `--reach` until it fits.
+
+Treat the shares as a comparison between two display images, not as physical values. Compare the concept with the matching phase, then check the frames around it.
+
+To see whether a part really changes, follow it. Mark its centre and size on a few frames. Add a mark wherever it speeds up or slows, since the strip moves in straight lines between marks:
+
+```sh
+python scripts/measure.py strip take/ puff.png --at 36 420 610 160 --at 43 310 630 220 --at 54 260 640 260
+```
+
+Every cell shows the part at the same apparent size. If the cells hold the same drawing, only fainter or more eroded, the part fails the redraw rule. Judge this by eye. Automatic similarity scores could not reliably separate a sliding still from a real flipbook in testing.
+
 ## Compare Unity frame sequences
 
 Run Python 3.9+ from the skill directory. This path uses only the standard library. Choose a fresh HTML output in an existing folder. A run replaces the specified output on success. Keep the page local because it embeds **all source images, including pixels outside a crop**.

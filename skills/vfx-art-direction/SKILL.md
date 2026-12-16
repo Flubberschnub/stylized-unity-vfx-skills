@@ -21,12 +21,12 @@ Choose an approach based on the request.
 
 Use a [short prompt or a production brief](references/brief.md) sized to the ambiguity. Resolve every template field. When using a reference, actually supply it through the authorized image tool. Never imply the generator saw a file it did not receive.
 
-When motion needs more than one pose, show the moments that prove the action, such as buildup, contact and breakup. Keep the scale cue, ground, anchor and camera stable across poses. Show another angle separately if the action disappears along the camera axis. Test the player's view even when the side view tells the story better.
+For an effect that will be built, make the [three-moment concept set](references/brief.md#concept-set-for-an-effect-that-will-be-built) and wait for the user to choose before moving on. When motion needs more than one pose, show the moments that prove the action, such as buildup, contact and breakup. Keep the scale cue, ground, anchor and camera stable across poses. Show another angle separately if the action disappears along the camera axis. Test the player's view even when the side view tells the story better.
 
 Inspect the result. Can a thumbnail distinguish the pre-cue from the event? Are the focal shapes still separated in grayscale? Does light point to the intended event? Can the tail be mistaken for a second trigger? Check framing and anchor drift before treating a sheet as measured geometry. Keep useful takes. For a miss, change one cause and preserve the rest.
 
 ## Pass the decision forward
 
-Give the user the image or prompt, the reason for the main choice and any unresolved tradeoff. For implementation, include silhouette at each beat, clock, scale, color roles, layering in depth, contact and what must stay clear. Distinguish intentional marks from generator artifacts. Save the resolved prompt alongside the visual when producing project files.
+Give the user the image or prompt, the reason for the main choice and any unresolved tradeoff. For implementation, include silhouette at each beat, clock, scale, color roles, layering in depth, contact, a list of every moving part and what must stay clear. Distinguish intentional marks from generator artifacts. Save the resolved prompt alongside the visual when producing project files.
 
 For Unity implementation, pass this brief to `$stylized-unity-vfx` if available. To review a render, align one matching view once, blend a fixed key pose over the moving take and check the clean take again. Compare layers and timing separately. Match framing before attributing a difference to style.

@@ -5,7 +5,7 @@ Two Codex skills for designing game effects, building them in Unity and comparin
 | Skill | Start here when you want to… |
 | --- | --- |
 | [`$vfx-art-direction`](skills/vfx-art-direction/SKILL.md) | Explore a visual identity, turn references into prompts, design a style from scratch or plan a sequence of key poses. Works independently of Unity. |
-| [`$stylized-unity-vfx`](skills/stylized-unity-vfx/SKILL.md) | Build or refine an effect with VFX Graph, Particle Systems, trails, meshes and shaders. Check its timing, camera readability and behavior on interruption. |
+| [`$stylized-unity-vfx`](skills/stylized-unity-vfx/SKILL.md) | Build or refine an effect in seven stages with your approval at each one. Includes generators for flipbook sheets and 3D smoke, plus checks for color, timing and interruption. |
 
 ## Install
 
@@ -24,6 +24,8 @@ Two Codex skills for designing game effects, building them in Unity and comparin
     └── references/
 ```
 
+To update an existing install, copy the new files over the old ones instead of deleting the folder first. Project notes you added, such as `references/project-*.md`, stay in place and the skill reads them.
+
 Open the project in Codex and invoke a skill by name. Image generation requires an available image tool. Authoring and testing in Unity depend on the editor access and packages available in your project.
 
 ## Try a concept
@@ -37,6 +39,32 @@ Choose from [seven presets](skills/vfx-art-direction/references/presets.md) or [
 > Use $stylized-unity-vfx to prototype the chosen impact on a prefab variant. Keep the existing hit timing. Compare the original and the variant from the gameplay camera, including a cancelled windup and a rapid replay.
 
 The [authoring guide](skills/stylized-unity-vfx/references/authoring.md) includes six effect families, a Shader Graph flipbook sampler and a numbered 2 × 2 test sheet example. Compare the pilot against the concept before adding detail.
+
+## Work in stages
+
+The Unity skill stops after each stage, shows its evidence and waits for you.
+
+1. **Concept.** Charge, peak and impact images.
+2. **Block-out.** Plain shapes from the side and the player's camera.
+3. **Parts and sheets.** What moves, what draws it and how many drawings each part plays.
+4. **Build and ground.** Full-speed take with dust and floor light.
+5. **Overlay.** Concept at 50% over the take, with tone shares.
+6. **Breakup.** Holes, separating pieces and a release sequence.
+7. **In game.** The real arena and trigger.
+
+Say “run straight through” to skip the waiting. The skill still makes every item and marks it as not reviewed.
+
+## Make sheets and smoke
+
+The [production guide](skills/stylized-unity-vfx/references/production.md) covers three flipbook generators (Python 3.9+, NumPy, Pillow) and a 3D smoke generator (Blender, tested with 5.2).
+
+```sh
+python skills/stylized-unity-vfx/scripts/flipbook.py release T_Release.png
+python skills/stylized-unity-vfx/scripts/flipbook.py check T_Release.png --columns 8 --rows 6
+blender --background --factory-startup --python-exit-code 1 --python skills/stylized-unity-vfx/scripts/smoke_sequence.py -- SmokeTake01 --form plume
+```
+
+The results are starting shapes to adjust to your concept.
 
 ## Compare captures offline
 
