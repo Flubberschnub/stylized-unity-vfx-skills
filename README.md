@@ -36,11 +36,11 @@ Choose from [seven presets](skills/vfx-art-direction/references/presets.md) or [
 
 > Use $stylized-unity-vfx to prototype the chosen impact on a prefab variant. Keep the existing hit timing. Compare the original and the variant from the gameplay camera, including a cancelled windup and a rapid replay.
 
-The [authoring guide](skills/stylized-unity-vfx/references/authoring.md) covers how to choose an effect layer for each part of the motion.
+The [authoring guide](skills/stylized-unity-vfx/references/authoring.md) includes six effect families, a Shader Graph flipbook sampler and a numbered 2 × 2 test sheet example. Compare the pilot against the concept before adding detail.
 
 ## Compare captures offline
 
-The optional viewer uses Python 3.9+ and the standard library. From the repository root, supply two folders of matching PNG or JPEG frames with consecutive numeric suffixes. This example assumes a 60 fps capture with at least 37 frames.
+For frame sequences, `compare.py` uses Python 3.9+ and the standard library. From the repository root, supply two folders of matching PNG or JPEG frames with consecutive numeric suffixes. This example assumes a 60 fps capture with at least 37 frames.
 
 ```sh
 python skills/stylized-unity-vfx/scripts/compare.py current candidate --fps 60 --cue "36=Impact" -o compare.html
@@ -48,6 +48,8 @@ python skills/stylized-unity-vfx/scripts/compare.py current candidate --fps 60 -
 
 Open `compare.html` in a browser to step through the takes, blend them or drag a wipe between them. The [comparison guide](skills/stylized-unity-vfx/references/review.md) also covers aligning a still concept with a moving capture. The HTML embeds every source image, including pixels outside a crop. Check the contents before sharing.
 
-## Inspiration
+For a flattened concept and a constant-rate movie, [`review.py`](skills/stylized-unity-vfx/scripts/review.py) needs NumPy and OpenCV with video decoding and WebP support. Follow the [registration example](skills/stylized-unity-vfx/references/review.md#run-the-portable-viewer) to compare a full view and a close crop. The HTML opens on the key pose. The accompanying JSON records brightness, color coverage, motion and repeated frames. Keep both files local unless cleared for sharing.
 
-The concept and overlay workflow draws inspiration from [YorusDevs’ demonstration](https://www.youtube.com/watch?v=8SPHFJUQk1s) and the [Stylized Niagara VFX skill](https://github.com/yorusd1/yoruskills/tree/main/skills/stylized-niagara-vfx). The video contains rapid flashes.
+## Credits
+
+The Unity skill adapts the instructions, construction notes and review workflow from [Yoru’s Stylized Niagara VFX skill](https://github.com/yorusd1/yoruskills/tree/8b0e73078f179ecf3912a40a2fedb6ba63c2c4af/skills/stylized-niagara-vfx). It retains the original art and motion direction and uses Unity rendering, capture and playback tools. [YorusDevs’ demonstration](https://www.youtube.com/watch?v=8SPHFJUQk1s) contains rapid flashes.
