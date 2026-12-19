@@ -2,15 +2,15 @@
 
 ## A practical system
 
-Start with a deterministic clock in seconds, a fixed seed and a saved camera. Use separate emitters or independently authored renderers for the jobs below. Small systems can combine jobs if their phases and depth stay independent. Expose only useful controls such as origin, axis, duration, radius, event time and tint. Keep the simulation bounds large enough for detached pieces. Inspect culling when the source leaves the view.
+Start with a deterministic clock in seconds, a fixed **preview** seed and a saved camera. For repeated gameplay casts follow [the variation examples](force-and-variation.md#keep-the-identity-change-the-cast). Use separate emitters or independently authored renderers for the jobs below. Small systems can combine jobs if their phases and depth stay independent. Expose only useful controls such as origin, axis, duration, radius, event time and tint. Keep the simulation bounds large enough for detached pieces. Inspect culling when the source leaves the view.
 
 | Job | Practical construction | What to check |
 |---|---|---|
-| Silhouette | Mesh renderer with closed forms, or a volume on a bounded proxy with near and far intersections | Edge-on camera, self-occlusion, gaps, depth and clipping |
+| Silhouette | Staggered particles with changing drawings for air and impacts. For a solid form use a closed mesh or a volume on a bounded proxy with near and far intersections | Edge-on camera, self-occlusion, gaps, depth and clipping |
 | Pigment and light | Offset inner mass, crest fragments and emissive cuts. Use Unlit with Alpha Clipping for ink, limited translucency for glass, additive for sparks | The dark region still reads under bloom. Overlaps change under parallax |
 | Motion | Particle age in seconds, event gates and stepped indices for cuts, pigment and disconnected chips | A fixed point shows new drawings. A pause or time scale has explicit behavior |
-| Impact | A short bright core followed by an offset second impulse and wider pressure front | Readable between flashes at gameplay distance. Keep contrast local |
-| Ground | Surface-aligned crescent geometry, world-space contact and pressure, dust lifted by the event | Stable light, no rotating flat disk, no straight floor cut through the shape |
+| Impact | Brief bright core, colored cut, separated flecks. Add a subtle pressure flipbook only where it helps | One readable hit per contact. Keep contrast local |
+| Ground | Surface-aligned animated dust, world-space contact and pressure, particles lifted by the event | Stable light, no rotating flat disk, no straight floor cut through the shape |
 | Fragments | Ballistic or flow-driven particles with drag, asymmetry, delayed spawn and staggered release | Avoid twin silhouettes, random confetti and long straight lines |
 
 Use an isolated Unity prefab or prefab variant per revision. In a script-driven pipeline stage a copy of the host, compile the graphs and shaders, save assets, load them again, enumerate dependencies and run the saved effect offscreen. In the Editor, check `AssetDatabase.GetDependencies(prefabPath, true)` and inspect a fresh instance's component overrides, material slots, textures and event bindings. Capture it through a camera rendering to a RenderTexture. An alternate implementation can use ordinary Particle System modules and Shader Graph subgraphs. A shader preview or a composed movie alone does not verify a system.
@@ -23,11 +23,12 @@ Follow the project's existing content workflow. Check the installed package sour
 | --- | --- | --- |
 | Dense field, turbulent plume, attracted motes | VFX Graph | Compute support, bounds when the source leaves frame, translucent overdraw |
 | Discrete burst, small interactive particles, surface response | Particle System | Simulation space, pooled state, trails after cancellation |
+| Stylized impact, vapor or dusty pressure wave | One-shot flipbooks on VFX Graph quads or Particle System particles, distributed in depth | Atlas running sideways, edge-on disappearance, opaque stacking, static expanding ring |
 | Directed streak or swept path | Trail Renderer, sampled mesh or particle strip | Gaps at low frame rates, history on teleport, ribbon twist edge-on |
-| Held volume, crisp ring, expanding front | Mesh plus Shader Graph or pipeline material | Near-plane clipping, unintentional backface loss, sorting |
+| Held volume, precise warning boundary or edge that must hold in profile | Mesh plus Shader Graph or pipeline material | Near-plane clipping, unintentional backface loss, sorting |
 | Drawn breakup or foam | Flipbook on a shaped mesh or particles | Cell order, padding, mip bleed, uniform dissolve |
 
-Build the principal form from geometry or controlled particle positions. For closed geometry, use a `MeshRenderer` or VFX Graph Output Particle Mesh. A sprite can supply surface variation. For a moving mass, displace the outline, vary thickness and expose the far side through gaps. If a turn reveals a single plane, add real cross-section or a second depth layer where the view requires it. Use a camera-facing glint only for an optical accent.
+Build the principal form from controlled particle positions or geometry. For closed geometry, use a `MeshRenderer` or VFX Graph Output Particle Mesh. For a moving mass, displace the outline, vary thickness and expose the far side through gaps. If a turn reveals a single plane, add a second depth layer or real cross-section where the view requires it. Keep the modeling, shader and prefab workflow required by the project. For example, a project may require Blender sources, Amplify Shader Editor graphs and prefabs saved in the Unity Editor. In that case translate the sampling math below into the approved graph tool.
 
 ### VFX Graph
 
@@ -43,6 +44,12 @@ Build the principal form from geometry or controlled particle positions. For clo
 - A held charge can remain local. Dust left on a floor should stay in world space or a stable surface transform. For moving emitters, check inherited velocity and whether to emit per unit distance. Avoid applying the parent scale twice.
 - Check actual renderer material, render mode, mesh facing, vertex streams and sorting. A custom stream must reach the shader channel it expects. Match the texture sheet's row order and select frames by age or explicit timing. On return to a pool, clear old particles, trail histories and sub-emitters according to the intended tail. Reapply overrides on reuse.
 - A simulated particle collision is a candidate for a cosmetic response. Keep any gameplay hit test in its existing authority path.
+
+### Carry one layout into Unity
+
+Apply the cast's seed and resolved ranges **before** the first event. In VFX Graph, choose stable values in Initialize and carry them into Update. Evaluate motion from age there. A fresh random direction every update causes jitter. For a small number of placed particles in Shuriken, set individual positions, velocities, sizes and rotations through `ParticleSystem.EmitParams` or seeded bursts. Disable any duplicate automatic burst. Keep per-emitter seeds independent. See [sampling](review.md#sample-the-unity-effect) for replay.
+
+Follow one particle from birth. Hide the others, hold its transform still and scrub the cells. Then hold the cell still and scrub the transform. Finally play both. This separates bad source motion, double travel, incorrect facing and a frozen age input. Test the saved prefab again with all layers enabled.
 
 ## Flipbook contract
 

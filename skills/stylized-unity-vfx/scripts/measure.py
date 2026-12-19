@@ -1,4 +1,4 @@
-"""Check a take for lost colours, and follow one part to see whether its drawing really changes."""
+"""Compare cast layouts, check for lost colours and follow the drawing of one moving part."""
 import argparse
 import json
 import math
@@ -12,14 +12,55 @@ PICTURES = {".png", ".jpg", ".jpeg", ".webp"}
 
 
 def sequence(folder):
-    found = []
+    found = {}
     for path in Path(folder).iterdir():
         number = re.search(r"(\d+)$", path.stem)
-        if path.suffix.lower() in PICTURES and number:
-            found.append((int(number.group(1)), path))
+        if path.suffix.lower() in PICTURES and number and path.is_file():
+            index = int(number.group(1))
+            if index in found:
+                raise ValueError(f"Two files have frame number {index} in {folder}")
+            found[index] = path
     if not found:
         raise ValueError(f"No numbered PNG, JPEG or WebP frames in {folder}")
-    return sorted(found)
+    return sorted(found.items())
+
+
+def selected(folder, frames):
+    take = dict(sequence(folder))
+    missing = sorted(set(frames) - take.keys())
+    if missing:
+        raise ValueError(f"Missing frames in {folder}: {missing}")
+    return [(number, take[number]) for number in sorted(set(frames))] if frames else take.items()
+
+
+def seeds(args):
+    """Keep camera scale intact across four rows. Put labels outside the picture."""
+    if len({p.resolve() for p in args.takes}) != 4:
+        raise ValueError("Use four separate takes, including a fresh replay of A")
+    if args.output.suffix.lower() != ".png" or args.width < 128:
+        raise ValueError("Choose a .png output and a cell width of at least 128")
+    takes = [selected(folder, args.frame) for folder in args.takes]
+    with Image.open(takes[0][0][1]) as first:
+        source = first.size
+    left, top, width, height = args.crop or (0, 0, *source)
+    if (min(left, top) < 0 or min(width, height) < 1 or
+            left + width > source[0] or top + height > source[1]):
+        raise ValueError(f"Keep the crop inside the {source[0]} x {source[1]} frames")
+    w = min(args.width, width)
+    h = max(1, round(w * height / width))
+    pitch = max(w, 128) + 4
+    sheet = Image.new("RGB", (pitch * len(takes[0]), (h + 24) * len(takes)), "#18191c")
+    draw = ImageDraw.Draw(sheet)
+    for row, (label, take) in enumerate(zip(("A", "B", "C", "A replay"), takes)):
+        for col, (n, path) in enumerate(take):
+            x, y = col * pitch + 2, row * (h + 24)
+            with Image.open(path) as image:
+                if image.size != source:
+                    raise ValueError(f"Expected {source}, found {image.size} in {path}")
+                part = image.crop((left, top, left + width, top + height))
+                sheet.paste(part.convert("RGB").resize((w, h), Image.LANCZOS), (x, y + 22))
+            draw.text((x + 2, y + 4), f"{label}  /  f{n}", fill="white")
+    return sheet
 
 
 def load(path):
@@ -57,12 +98,18 @@ def region(text, shape_):
         return np.ones((height, width), bool)
     kind, _, values = text.partition(":")
     numbers = [float(v) for v in values.split(",")]
-    y, x = np.mgrid[0:height, 0:width]
+    if not all(map(math.isfinite, numbers)):
+        raise ValueError("Use finite region coordinates")
+    y, x = np.ogrid[:height, :width]
     if kind == "rect" and len(numbers) == 4:
         left, top, w, h = numbers
+        if w <= 0 or h <= 0 or left < 0 or top < 0 or left + w > width or top + h > height:
+            raise ValueError(f"Use a positive rectangle entirely inside the {width} x {height} picture")
         mask = (x >= left) & (x < left + w) & (y >= top) & (y < top + h)
     elif kind == "ring" and len(numbers) == 4:
         cx, cy, inner, outer = numbers
+        if not 0 <= inner < outer or outer > min(cx, cy, width - cx, height - cy):
+            raise ValueError(f"Use 0 <= inner < outer and a ring entirely inside the {width} x {height} picture")
         distance = np.hypot(x - cx, y - cy)
         mask = (distance >= inner) & (distance <= outer)
     else:
@@ -113,21 +160,23 @@ def tones(args):
     art = load(args.concept)
     report = dict(reach=args.reach, concept=shares(art, region(args.concept_region, art.shape), names, targets, args.reach),
                   samples=[])
-    wanted = set(args.frame or [])
-    for number, path in sequence(args.frames):
-        if wanted and number not in wanted:
-            continue
+    for number, path in selected(args.frames, args.frame or []):
         picture = load(path)
         found = shares(picture, region(args.film_region, picture.shape), names, targets, args.reach)
         report["samples"].append(dict(frame=number, **found))
-    if not report["samples"]:
-        raise ValueError("None of the requested frames exist")
     return report
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    grid = commands.add_parser("seeds", help="Compare three casts and a new replay of the first as a PNG")
+    grid.add_argument("takes", type=Path, nargs=4, help="Four folders in order A B C A-replay")
+    grid.add_argument("--frame", type=int, action="append", required=True, help="Frame number to compare. Repeat for more")
+    grid.add_argument("--width", type=int, default=384, help="Maximum width per image in pixels")
+    grid.add_argument("--crop", type=int, nargs=4, metavar=("LEFT", "TOP", "WIDTH", "HEIGHT"),
+                      help="Same crop in source pixels for every frame")
+    grid.add_argument("-o", "--output", type=Path, required=True, help="New .png path")
     s = commands.add_parser("strip", help="Follow one part through the take as a contact strip")
     s.add_argument("frames", type=Path, help="Folder of numbered frames from a locked camera")
     s.add_argument("output", type=Path, help="New .png path")
@@ -149,6 +198,10 @@ def main():
     try:
         if args.output and args.output.exists():
             raise ValueError("Choose a new output filename to keep the earlier take")
+        if args.command == "seeds":
+            seeds(args).save(args.output)
+            print(args.output)
+            return
         if args.command == "strip":
             if args.count < 2 or args.cell < 32:
                 raise ValueError("Use a --count of at least 2 and a --cell of at least 32")

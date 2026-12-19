@@ -2,14 +2,37 @@
 
 Keep a short pair of clean, constant-rate sequences. Record the source paths, origin, scale, seed, camera transform, lens, output size, exposure, render pipeline, cues, sampling rate and any approximations. Preserve raw takes separately. Choose a controlled view to compare shapes and another gameplay view to judge occlusion. Do not infer runtime performance from a preview.
 
+## Delegated reviews
+
+Use this route only when the user delegates approval. Honor their choice of reviewer and scope. If they request a different critic at each gate, assign a fresh critic per gate. Have the Gate 3 critic review the proposal before production, then the previews. Send revisions back to that gate's reviewer. If the requested reviewer or evidence is unavailable, report the gap and keep the gate open.
+
+Write a short brief alongside the local takes. Include the user's actual corrections, accepted exceptions, gameplay constraints, current gate, references, camera, timestamps and paths to the evidence. Carry it forward. Distinguish requirements for this attack from examples for other effects. Give the reviewer the original evidence and ask for an independent verdict.
+
+> Judge the requested gate only. Check the actual images and, where applicable, the decoded motion at player size and full speed before stepping through frames. Can you identify the action and count the real hits? Does the air move away from its source? What is fixed across seeds and what visibly changes? Name the weakest point. Return PASS or REVISE with the exact view, frame or time, what you saw and a concrete fix for any blocker.
+
+Record who reviewed what. On REVISE, change the cause, recapture and get a new verdict before advancing. A delegated pass covers that gate only. Keep publication, merging and gameplay changes within the user's authorization.
+
 ## Sample the Unity effect
 
 - Use project capture tools if they support the requested timing. For a preview, keep edits on temporary instances and use an isolated camera. Restore render targets, unsubscribe callbacks and dispose owned objects on success, interruption and exceptions.
+- Render offscreen to a RenderTexture or use a supported background capture process. Verify the intended project and instance. Avoid selecting editor tabs, focusing the Game view, moving the user's camera or using desktop screenshots. Check that the simulation advances without focus. Inspect exported frames for a blank GPU layer before committing to a long take. Keep the user's working session intact.
 - Sample events on the intended frame boundary. At 60 Hz, frame 36 is 0.600 s from a zero origin. Compare actual elapsed time across rates. A fixed editor step cannot prove the behavior of unscaled time through hitstop.
 - Initialize a paused VFX Graph instance with the intended seed and initial event. On the preview [VisualEffect component](https://docs.unity3d.com/Packages/com.unity.visualeffectgraph@17.3/manual/ComponentAPI.html), set `resetSeedOnPlay = false` and a known `startSeed` before `Reinit()`. Account for the initial event to avoid a second Play burst. For each subsequent step use [`vfx.Simulate(dt, 1)`](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/VFX.VisualEffect.Simulate.html) where supported. Give GPU work a chance to run between samples. Repeated camera renders in one synchronous editor loop can yield a blank graph even when meshes look correct. Verify charge-only frames before trusting a comparison.
 - For Shuriken disable auto random seeds on each emitter and assign repeatable seeds. Reset once. For each subsequent step, [`particles.Simulate(dt, true, false, false)`](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/ParticleSystem.Simulate.html) advances the hierarchy from the previous state using the supplied interval. Avoid stepping the children twice. For procedural meshes sample the same elapsed seconds explicitly. Inspect time zero, the final emitted frame, the first frame after interruption and the empty tail. Open actual frames and check for repeats, cropping, missing textures or compression artifacts.
 
 Match baseline and candidate lens, framing, seed, trigger, clock and post stack. Capture at gameplay resolution. Unity measures viewport coordinates from the bottom left. Convert a visible `Camera.WorldToViewportPoint` result to top-left image coordinates with `(u * width, (1 - v) * height)`. Reject points behind the camera. Include the viewport offset for a partial target and measure again after cropping or resizing.
+
+## Compare three seeds and a repeat
+
+For variable work, capture three different casts and replay the first after reuse. Record the real seed values and regenerate the fourth take from the trigger. Keep the clock origin, actor pose, camera, scale, scene and exposure identical. Choose a frame just after onset, one around the peak and one during breakup. Use the same frame numbers in all four folders.
+
+```sh
+python scripts/measure.py seeds cast17 cast29 cast43 repeat17 --frame 2 --frame 9 --frame 22 -o seeds.png
+```
+
+The PNG has a row per take and a column per frame. Supply four separate folders of numbered images. A, B, C and A replay refer to folder order. For a small contact add `--crop LEFT TOP WIDTH HEIGHT` in source pixels for one fixed close-up across the entire grid. Check the full frame first. The script checks the selected frame numbers and sizes. It cannot verify the seeds, trigger, camera or visual quality. Retain the settings and full-speed clips.
+
+Read down each column. Mark a structural difference for B and C, then check that the first and fourth rows agree on placements, shapes, timing and clear time. Check exact sampled parameters as well. Investigate visible differences even when GPU noise or encoding makes exact pixel matches impractical. Read across each row for drift or frozen shapes. Occlude the bright layer once to see whether the dust is actually moving. A stronger bloom, shifted hue or rotated copy alone fails the variation check.
 
 ## Choose the registration
 
@@ -17,7 +40,9 @@ Use a locked camera and a constant-frame-rate clip for the comparison. Keep a se
 
 Measure from the upper left in the original pixel grids. The script applies one uniform scale equal to film length divided by art length. Then it aligns the anchor and keeps that transform for the whole shot. No rotation, anisotropic stretching or tracking. If perspective disagrees, move the camera and render again.
 
-Use `review.py` for a concept against decoded video with measurements. Use `compare.py` for a concept against native Unity frames or for matching two takes. Their crop coordinates and start options differ.
+For a simple overlay, resize the flattened concept once by the measured scale. Place its anchor at the film anchor and blend the overlapping pixels 50/50 over each frame. Keep the rest of the image clean. Export a short clip or GIF at the original duration plus a clean replay. Check timing and color on native frames, since GIF delays and palettes are limited. For a still comparison use a PNG. Keep labels outside clean footage.
+
+Use the optional HTML viewers below only when interactive comparison is wanted. Use `review.py` for a concept against decoded video with measurements. Use `compare.py` for a concept against native Unity frames or for matching two takes. Their crop coordinates and start options differ.
 
 ## Run the portable viewer
 
@@ -37,7 +62,7 @@ Read the 10th, 50th and 90th percentiles of V. Vivid coverage uses S ≥ 90 and 
 
 `measure.py` works on folders of numbered PNG, JPEG or WebP frames. It needs NumPy and Pillow, not OpenCV.
 
-Sample two to four main tones from the concept. Measure the same region in both pictures. Use `rect:LEFT,TOP,WIDTH,HEIGHT` or `ring:X,Y,INNER,OUTER`, each in its own picture's pixels. A ring suits the rim of an orb.
+Sample two to four main tones from the concept. Measure the same region in both pictures. Use `rect:LEFT,TOP,WIDTH,HEIGHT` or `ring:X,Y,INNER,OUTER`, each in its own picture's pixels. A ring suits the rim of an orb. Keep both regions fully inside the images. If a region crosses an edge, restrict both measurements to corresponding visible areas before comparing shares.
 
 ```sh
 python scripts/measure.py tones concept.png take/ --tone core=#EAFBFF --tone body=#1E6EEB --tone deep=#0B2C7A --concept-region ring:512,400,180,300 --film-region ring:960,520,110,184 --ignore "#39424C" --frame 24 --frame 36 --frame 48 -o tones.json
@@ -45,7 +70,7 @@ python scripts/measure.py tones concept.png take/ --tone core=#EAFBFF --tone bod
 
 Name the floor and backdrop of **both** pictures with `--ignore`. Without it a gray floor can pass for a muted tone and swamp the result. `counted` shows how much of the region is left as effect. `other` collects effect pixels far from every tone. If either looks wrong, fix the region, the tones or the ignored colors before reading the shares. Do not raise `--reach` until it fits.
 
-Treat the shares as a comparison between two display images, not as physical values. Compare the concept with the matching phase, then check the frames around it.
+The shares describe two display images. Compare the concept with the matching phase, then check the frames around it. Check which tones the actor, warning or floor contributes. An approved translucent vapor can deliberately cover less of the frame than an opaque painting. Report that difference and judge whether the gesture and contrast survive in motion.
 
 To see whether a part really changes, follow it. Mark its centre and size on a few frames. Add a mark wherever it speeds up or slows, since the strip moves in straight lines between marks:
 

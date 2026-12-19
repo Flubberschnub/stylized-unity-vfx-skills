@@ -1,4 +1,4 @@
-"""Draw packed VFX flipbook sheets, or check how many real drawings an existing sheet holds.
+"""Draw packed VFX flipbook sheets, or estimate how many different cells an existing sheet holds.
 
 Packing: red = mass, green = hot edge or inner light, blue = detached pieces. Cells run left to right,
 top row first. Import as linear data (sRGB off), Clamp, with mipmaps only if the minified cells stay clean."""
@@ -132,7 +132,42 @@ def release(rng, count, width, height):
         yield mass, mass & (keep < .42), loose
 
 
-KINDS = {"hold": hold, "contact": contact, "release": release}
+def pressure(rng, count, width, height):
+    """One dust wave. The rim rushes outward, opens unevenly and sheds thin wisps."""
+    x = (np.arange(width)[None] + .5) * 2 / width - 1
+    y = (np.arange(height)[:, None] + .5) * 2 / height - 1
+    radius, angle = np.hypot(x, y), np.arctan2(y, x)
+
+    # Integer harmonics join across the angle seam. Keep the same lobes as the front travels.
+    def lobes(*frequencies):
+        return sum(np.sin(angle * n + rng.uniform(0, 2 * np.pi)) for n in frequencies) / len(frequencies)
+
+    warp, weight = lobes(3, 5, 9), lobes(4, 7, 13)
+    curl, tear, grain = lobes(8, 15, 19), lobes(14, 27, 35), lobes(41, 57, 73)
+    for k in range(count):
+        t = k / (count - 1)
+        travel = 1 - (1 - t) ** 2
+        front = (.21 + .64 * travel) * (1 + .04 * warp + .017 * curl)
+        depth = (front - radius) / (.05 + .085 * travel)
+        # A thin leading edge folds into thicker, torn pockets on the inside.
+        fold = np.sin(depth * 11 + 4 * curl + 3 * t * weight + tear)
+        shape = depth + .10 * curl + .07 * tear + .035 * grain
+        opening = ease(.1, 1, t)
+        density = .58 + .43 * weight + .23 * tear + .17 * fold + .12 * grain - .82 * opening
+        mass = (shape > .18 * opening) & (shape < density)
+        light = mass & (shape < .11 + .18 * opening) & (curl + weight > .1)
+        # Low-coverage strands lag the crest. Only their local tips curl back.
+        tail = shape - .38 * weight - t * .22
+        brush = np.sin(14 * tail + 3 * curl + .6 * grain)
+        loose = (shape > .26) & (tail < 1.4) & ~mass
+        loose &= (.44 * brush + .6 * tear + .32 * grain + .22 * curl - .22 * tail >
+                  .32 + .60 * opening + .27 * (1 - travel))
+        if k == count - 1:
+            mass, light, loose = [np.zeros_like(mass) for _ in range(3)]
+        yield mass, light, loose
+
+
+KINDS = {"hold": hold, "contact": contact, "release": release, "pressure": pressure}
 
 
 def tint(cell, colours):
@@ -159,13 +194,14 @@ def inspect(cells, loop):
         return 0.0 if top < 1e-3 else float(np.abs(small[a] - small[b]).sum()) / top
 
     steps = [change(i, i + 1) for i in range(len(small) - 1)]
-    distinct, last = 0, None
+    # A held pose or a return to an earlier drawing (A, B, A) only counts once.
+    distinct = []
     for i, c in enumerate(cover):
-        if c > 5e-4 and (last is None or change(last, i) > .08):
-            distinct, last = distinct + 1, i
+        if c > 5e-4 and all(change(j, i) > .08 for j in distinct):
+            distinct.append(i)
     edge = max(float(np.concatenate([np.asarray(c, np.float32)[[0, -1]].max(axis=(1, 2)),
                                      np.asarray(c, np.float32)[:, [0, -1]].max(axis=(0, 2))]).max()) for c in cells)
-    report = dict(cells=len(cells), distinct_drawings=distinct, repeated_steps=sum(s < .005 for s in steps),
+    report = dict(cells=len(cells), distinct_drawings=len(distinct), repeated_steps=sum(s < .005 for s in steps),
                   median_change_pct=round(100 * float(np.median(steps)), 1) if steps else 0.0,
                   empty_last_cell=cover[-1] < 5e-4, touches_cell_edge=edge > 8)
     if loop and len(cells) > 2:
@@ -203,13 +239,14 @@ def main():
     for name, function in KINDS.items():
         c = commands.add_parser(name, help=function.__doc__)
         c.add_argument("output", type=Path, help="New .png path. Also writes a preview and a JSON record")
-        c.add_argument("--count", type=int, default={"hold": 96, "contact": 80, "release": 48}[name])
-        c.add_argument("--columns", type=int, default=8)
-        c.add_argument("--cell", type=int, nargs=2, default=(256, 128), metavar=("W", "H"))
+        c.add_argument("--count", type=int, default={"hold": 96, "contact": 80, "release": 48, "pressure": 12}[name])
+        c.add_argument("--columns", type=int, default=4 if name == "pressure" else 8)
+        c.add_argument("--cell", type=int, nargs=2, default=(256, 256 if name == "pressure" else 128), metavar=("W", "H"))
         c.add_argument("--gutter", type=int, default=2, help="Empty pixels at the cell border (0 for a tiling hold)")
         c.add_argument("--seed", type=int, default=1)
-        c.add_argument("--tint", type=hexes, default=hexes("#1E6EEB,#EAFBFF,#8FDCFF"), help="Preview only: mass,light,pieces")
-    c = commands.add_parser("check", help="Count the distinct drawings in any sheet, including a bought one")
+        tint_default = "#998F83,#DACDBF,#736D66" if name == "pressure" else "#1E6EEB,#EAFBFF,#8FDCFF"
+        c.add_argument("--tint", type=hexes, default=hexes(tint_default), help="Preview only: mass,light,pieces")
+    c = commands.add_parser("check", help="Estimate the distinct cells in any sheet, including a bought one")
     c.add_argument("sheet", type=Path)
     c.add_argument("--columns", type=int, required=True)
     c.add_argument("--rows", type=int, required=True)
@@ -225,14 +262,15 @@ def main():
             flat.alpha_composite(picture)
             total = args.columns * args.rows
             count = total if args.count is None else args.count
-            if min(args.columns, args.rows) < 1 or not 2 <= count <= total:
+            if (min(args.columns, args.rows) < 1 or not 2 <= count <= total
+                    or picture.width % args.columns or picture.height % args.rows):
                 raise ValueError("Check the grid and the used cell count")
             print(json.dumps(inspect(cells_of(flat.convert("RGB"), args.columns, args.rows, count), args.loop), indent=2))
             return
         w, h = args.cell
-        rows = -(-args.count // args.columns)
         if args.count < 4 or args.columns < 1 or min(w, h) < 32 or not 0 <= args.gutter < min(w, h) // 4:
             raise ValueError("Check the count, columns, cell size and gutter")
+        rows = -(-args.count // args.columns)
         if args.output.suffix.lower() != ".png" or args.output.exists():
             raise ValueError("Choose a new .png filename to keep the earlier sheet")
         if max(args.columns * w, rows * h) > 8192:
