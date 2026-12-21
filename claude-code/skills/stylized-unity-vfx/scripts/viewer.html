@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Effect comparison</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--muted:#a4b1bd;--border:#32404c;--accent:#7ce2d4}
+body{margin:0;background:#0d1116;color:#edf2f8;font:15px system-ui,sans-serif}
+main{width:min(95%,1640px);margin:4vh auto}
+header,nav,.row,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+small,footer{color:var(--muted);font-size:13px}
+h1{font-size:clamp(22px,3vw,36px);font-weight:550;margin:4px 0 12px;letter-spacing:-.03em}
+button,select{padding:9px 14px;border:1px solid var(--border);border-radius:8px;
+ background:#191f27;color:inherit;cursor:pointer;font:inherit}
+button:hover,select:hover{border-color:var(--accent)}
+button[aria-pressed=true],#play{background:var(--accent);color:#082b28;border-color:transparent}
+#play{min-width:84px;font-weight:650}
+#stage{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px auto 0;
+ max-width:calc(120vh * var(--ratio) + 12px)}
+figure{margin:0;min-width:0}
+figcaption{display:flex;align-items:center;gap:8px;font-weight:500;padding:10px 0}
+figcaption:before{content:"";background:#ffb079;width:9px;height:9px;border-radius:50%;flex:none}
+figure+figure figcaption:before{background:var(--accent)}
+.frame{position:relative;overflow:hidden;aspect-ratio:var(--ratio);background:#06080a}
+.cell,img{position:absolute;overflow:hidden;width:100%;height:100%;top:0;left:0}
+img{display:block;image-orientation:none}
+#stage.split{position:relative;display:block;max-width:calc(60vh * var(--ratio))}
+.split figure+figure{position:absolute;inset:0}
+.split figcaption{justify-content:flex-end;height:40px;white-space:nowrap;overflow:hidden}
+.split figure:first-child figcaption{justify-content:flex-start}
+.motion figure:first-child,.art figure+figure{visibility:hidden}
+.blend figure+figure .frame{opacity:var(--edge)}
+.wipe figure+figure .frame{clip-path:inset(0 0 0 var(--edge))}
+.wipe:after{content:"";position:absolute;left:var(--edge);top:40px;bottom:0;width:1px;background:white}
+input{width:100%;margin:0;accent-color:var(--accent);cursor:pointer;height:30px}
+#divider{display:block;max-width:calc(60vh * var(--ratio));margin:auto}
+#divider[hidden]{display:none}
+#setting{display:block;text-align:center;margin-top:5px}
+.controls{margin:20px 0;padding:14px 16px;background:#131a22;border-radius:12px;border:1px solid var(--border)}
+output,#spec,b{font:14px ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+output{margin-left:auto;padding:6px 0}
+#cues{margin-top:8px}
+#cues:empty{display:none}
+b{font-size:12px;color:var(--accent);margin-right:9px}
+#warning{color:#ffb079}
+@media(max-width:650px){#stage:not(.split){display:block}output{margin-left:0}main{margin:2vh auto}}
+</style>
+<main>
+<header>
+  <div><small id="spec"></small><h1 id="title"></h1></div>
+  <nav aria-label="Comparison mode">
+    <button id="side" aria-pressed="true">Side by side</button>
+    <button id="wipe" aria-pressed="false">Wipe</button>
+    <button id="blend" aria-pressed="false">Blend</button>
+    <button id="motion" aria-pressed="false" hidden>Motion</button>
+    <button id="art" aria-pressed="false" hidden>Art</button>
+  </nav>
+</header>
+<div id="stage">
+  <figure><figcaption></figcaption><div class="frame"><div class="cell"><img alt=""></div></div></figure>
+  <figure><figcaption></figcaption><div class="frame"><div class="cell"><img alt=""></div></div></figure>
+</div>
+<small id="setting"></small>
+<input id="divider" type="range" aria-label="Wipe position" value="50" hidden>
+<div id="warning" role="alert"></div>
+<section class="controls" aria-label="Playback">
+  <div class="row">
+    <button id="prev" aria-label="Previous frame">←</button>
+    <button id="play">Play</button>
+    <button id="next" aria-label="Next frame">→</button>
+    <select id="speed" aria-label="Playback speed">
+      <option value=".25">0.25×</option><option value=".5">0.5×</option>
+      <option selected value="1">1×</option><option value="2">2×</option>
+    </select>
+    <output id="time"></output>
+  </div>
+  <input id="scrub" type="range" aria-label="Frame offset" min="0">
+  <nav id="cues" aria-label="Jump to cue"></nav>
+</section>
+<footer><span>Space to play or pause · ← → to step</span><span>Effects may contain bright flashes</span></footer>
+</main>
+<script>
+"use strict";
+const info = /*CAPTURES*/
+const $ = id => document.getElementById(id);
+const stage = $("stage"), divider = $("divider"), scrub = $("scrub"), play = $("play");
+const images = document.querySelectorAll("img"), last = info.count-1;
+document.title = $("title").textContent = info.title;
+$("spec").textContent = width+" × "+height+"     /     "+info.fps+" fps";
+document.documentElement.style.setProperty("--ratio", width/height);
+document.querySelectorAll("figcaption").forEach((caption,i) => {
+  caption.textContent = info.labels[i] + (tracks[i].length===1 ? " · Still" : "");
+  if (reg && tracks[i].length === 1) {
+    // Place the cropped cell in sequence coordinates. Keep all geometry responsive.
+    const {x,y,w,h,sw,sh,scale,dx,dy} = reg;
+    const box = (node,l,t,w,h) => Object.assign(node.style, {
+      left:l*100+"%", top:t*100+"%", width:w*100+"%", height:h*100+"%"
+    });
+    box(images[i].parentElement, dx/width, dy/height, w*scale/width, h*scale/height);
+    box(images[i], -x/w, -y/h, sw/w, sh/h);
+  }
+  images[i].alt = info.labels[i];
+  images[i].onerror = () => {
+    pause();
+    $("warning").textContent = "Image decode failed on "+info.labels[i]+" near frame "+frame+". Check the source files.";
+  };
+});
+const modes = ["side","wipe","blend"];
+const first = info.first ?? 0;
+if (info.first !== undefined) {
+  modes.push("motion","art");
+  $("motion").hidden = $("art").hidden = false;
+}
+function mode(name) {
+  stage.className = name === "side" ? "" : "split "+name;
+  for (const id of modes) $(id).setAttribute("aria-pressed", id===name);
+  divider.hidden = name!=="wipe" && name!=="blend";
+  divider.setAttribute("aria-label", name==="blend" ? info.labels[1]+" opacity" : "Wipe position");
+  divider.oninput();
+}
+divider.oninput = () => {
+  stage.style.setProperty("--edge", divider.value+"%");
+  $("setting").textContent = divider.hidden ? "" : divider.getAttribute("aria-label")+" · "+divider.value+"%";
+};
+for (const id of modes) $(id).onclick = () => mode(id);
+mode("side");
+let frame = -1, request = null, origin, initial;
+function show(n) {
+  if (frame === n) return;
+  frame = n;
+  scrub.value = n;
+  images.forEach((image,i) => {
+    if (tracks[i].length > 1 || !image.hasAttribute("src")) image.src = tracks[i][n] || tracks[i][0];
+  });
+  $("time").textContent = "Frame "+(first+n)+" / "+(first+last)+"   ·   "+((first+n)/info.fps).toFixed(3)+" s";
+}
+function pause() {
+  cancelAnimationFrame(request);
+  request = null;
+  play.textContent = "Play";
+}
+function tick(now) {
+  const elapsed = Math.max(0, now-origin) * Number($("speed").value) / 1000;
+  show(Math.min(last, initial + Math.floor(elapsed*info.fps)));
+  if (frame === last) pause();
+  else request = requestAnimationFrame(tick);
+}
+function rebase() { origin = performance.now(); initial = frame; }
+function toggle() {
+  if (request !== null) return pause();
+  if (frame === last) show(0);
+  rebase();
+  play.textContent = "Pause";
+  request = requestAnimationFrame(tick);
+}
+function seek(n) { pause(); show(Math.max(0,Math.min(last,n))); }
+$("speed").onchange = rebase;
+play.onclick = toggle;
+$("prev").onclick = () => seek(frame-1);
+$("next").onclick = () => seek(frame+1);
+scrub.max = last;
+scrub.oninput = () => seek(Number(scrub.value));
+document.addEventListener("keydown", e => {
+  if (e.altKey || e.metaKey || e.ctrlKey || e.target.tagName==="SELECT") return;
+  if (e.code==="Space") toggle();
+  else if (e.target===divider) return;
+  else if (e.key==="ArrowLeft") seek(frame-1);
+  else if (e.key==="ArrowRight") seek(frame+1);
+  else return;
+  e.preventDefault();
+});
+for (const [offset,label] of info.cues) {
+  const button = document.createElement("button"), stamp = document.createElement("b");
+  stamp.textContent = ((first+offset)/info.fps).toFixed(3)+" s";
+  button.append(stamp, label);
+  button.onclick = () => seek(offset);
+  $("cues").append(button);
+}
+show(info.start);
+</script>
+</html>

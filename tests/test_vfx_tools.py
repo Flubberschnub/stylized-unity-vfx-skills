@@ -8,7 +8,8 @@ import unittest
 
 from PIL import Image
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "skills" / "stylized-unity-vfx" / "scripts"
+REPO = Path(__file__).resolve().parents[1]
+SCRIPTS = REPO / "skills" / "stylized-unity-vfx" / "scripts"
 
 
 class VfxTools(unittest.TestCase):
@@ -25,6 +26,11 @@ class VfxTools(unittest.TestCase):
         if error:
             self.assertIn(error, result.stderr)
         return result.stdout
+
+    def test_claude_code_copy_is_current(self):
+        result = subprocess.run([sys.executable, "-B", str(REPO / "tools" / "sync_claude_code.py"), "--check"],
+                                text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_pressure_replay(self):
         sheets = []

@@ -1,15 +1,31 @@
 # Stylized Unity VFX skills
 
-Two Codex skills for designing game effects, building them in Unity and comparing the result with the concept. Use either on its own or pass a motion brief from one to the other.
+Two skills for Codex and Claude Code that cover designing game effects, building them in Unity and comparing the result with the concept. Use either on its own or pass a motion brief from one to the other.
 
 | Skill | Start here when you want to… |
 | --- | --- |
-| [`$vfx-art-direction`](skills/vfx-art-direction/SKILL.md) | Explore a visual identity, turn references into prompts, design a style from scratch or plan a sequence of key poses. Works independently of Unity. |
-| [`$stylized-unity-vfx`](skills/stylized-unity-vfx/SKILL.md) | Build or refine an effect in seven stages. Includes procedural variation, particle and flipbook recipes, 3D smoke and checks for color, timing and interruption. |
+| [`vfx-art-direction`](skills/vfx-art-direction/SKILL.md) | Explore a visual identity, turn references into prompts, design a style from scratch or plan a sequence of key poses. Works independently of Unity. |
+| [`stylized-unity-vfx`](skills/stylized-unity-vfx/SKILL.md) | Build or refine an effect in seven stages. Includes procedural variation, particle and flipbook recipes, 3D smoke and checks for color, timing and interruption. |
 
 ## Install
 
-[Download the ZIP](https://github.com/Flubberschnub/stylized-unity-vfx-skills/archive/refs/heads/main.zip) or clone this repository. Copy either or both directories from `skills/` into your project's `.agents/skills/` directory. Keep the contents of each folder together.
+[Download the ZIP](https://github.com/Flubberschnub/stylized-unity-vfx-skills/archive/refs/heads/main.zip) or clone this repository. Each tool has its own version with the same prompts, stages and scripts. Copy either or both skill folders for the tool you use and keep the contents of each folder together.
+
+| | Codex | Claude Code |
+| --- | --- | --- |
+| Copy from | [`skills/`](skills) | [`claude-code/skills/`](claude-code/skills) |
+| Into your Unity project | `.agents/skills/` | `.claude/skills/` |
+| Or for all your projects | `~/.agents/skills/` | `~/.claude/skills/` |
+| Call a skill with | `$stylized-unity-vfx` | `/stylized-unity-vfx` |
+
+### Codex
+
+From the root of this repository, replace the path with your own project:
+
+```sh
+mkdir -p /path/to/UnityProject/.agents/skills
+cp -R skills/* /path/to/UnityProject/.agents/skills/
+```
 
 ```text
 .agents/skills/
@@ -24,11 +40,39 @@ Two Codex skills for designing game effects, building them in Unity and comparin
     └── references/
 ```
 
-To update an existing install, copy the new files over the old ones instead of deleting the folder first. Project notes you added, such as `references/project-*.md`, stay in place and the skill reads them.
+Open the project in Codex and type `$` to pick a skill by name.
 
-Open the project in Codex and invoke a skill by name. Image generation requires an available image tool. Authoring and testing in Unity depend on the editor access and packages available in your project.
+### Claude Code
+
+From the root of this repository, replace the path with your own project:
+
+```sh
+mkdir -p /path/to/UnityProject/.claude/skills
+cp -R claude-code/skills/* /path/to/UnityProject/.claude/skills/
+```
+
+```text
+.claude/skills/
+├── stylized-unity-vfx/
+│   ├── SKILL.md
+│   ├── references/
+│   └── scripts/
+└── vfx-art-direction/
+    ├── SKILL.md
+    └── references/
+```
+
+Start Claude Code in the project and type `/` to pick a skill by name. If the skills are missing from a session that was already open, run `/reload-skills` or start a new one.
+
+### Update and requirements
+
+To update an existing install, copy the new files over the old ones instead of deleting the folder first. Project notes you added, such as `references/project-*.md`, stay in place and the skill reads them. If you use both tools in one project, keep a copy of those notes in each install.
+
+Image generation requires an available image tool. Claude Code has none built in, so connect one, use your own API or supply the concept art. Without one you still get the prompts. Authoring and testing in Unity depend on the editor access and packages available in your project.
 
 ## Try a concept
+
+The examples use the Codex `$` prefix. In Claude Code, start the message with the skill instead, such as `/vfx-art-direction design a heavy ground impact`.
 
 > Use $vfx-art-direction to design a heavy ground impact. Use cel cutouts for the broken pressure rim and painted vapor for the displaced dust. Keep the warning circle visible and the effect dimmer than the player’s attack. Give me a four-pose sheet and a prompt for each pose.
 
@@ -86,6 +130,15 @@ python skills/stylized-unity-vfx/scripts/compare.py current candidate --fps 60 -
 Open `compare.html` in a browser to step through the takes, blend them or drag a wipe between them. The [comparison guide](skills/stylized-unity-vfx/references/review.md) also covers aligning a still concept with a moving capture. The HTML embeds every source image, including pixels outside a crop. Check the contents before sharing.
 
 For a flattened concept and a constant-rate movie, [`review.py`](skills/stylized-unity-vfx/scripts/review.py) needs NumPy and OpenCV with video decoding and WebP support. Follow the [registration example](skills/stylized-unity-vfx/references/review.md#run-the-portable-viewer) to compare a full view and a close crop. The HTML opens on the key pose. The accompanying JSON records brightness, color coverage, motion and repeated frames. Keep both files local unless cleared for sharing.
+
+## Change the skills
+
+Edit the files in `skills/`, then rebuild the Claude Code version. It swaps the `$` prefix for `/` and leaves out the Codex `agents/` folder. The tests fail if the two versions drift apart.
+
+```sh
+python tools/sync_claude_code.py
+python -B -m unittest discover -s tests
+```
 
 ## Credits
 
