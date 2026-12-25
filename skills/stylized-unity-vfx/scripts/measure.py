@@ -1,4 +1,4 @@
-"""Compare cast layouts, check for lost colours and follow the drawing of one moving part."""
+"""Lay out every frame of a take, count how long its light stays, compare casts, check colours and follow one part."""
 import argparse
 import json
 import math
@@ -61,6 +61,67 @@ def seeds(args):
                 sheet.paste(part.convert("RGB").resize((w, h), Image.LANCZOS), (x, y + 22))
             draw.text((x + 2, y + 4), f"{label}  /  f{n}", fill="white")
     return sheet
+
+
+def frames(args):
+    """Every picture between two frames, one block per take, in reading order. This is where a pop or a stall shows."""
+    if args.output.suffix.lower() not in (".png", ".jpg") or args.width < 64 or args.columns < 1:
+        raise ValueError("Choose a .png or .jpg output, a --width of at least 64 and at least one column")
+    labels = args.label or [folder.resolve().name for folder in args.takes]
+    if len(labels) != len(args.takes):
+        raise ValueError("Give one --label per take, or none")
+    blocks, source = [], None
+    for folder in args.takes:
+        block = []
+        for number, path in span(folder, args):
+            with Image.open(path) as image:
+                source = source or image.size
+                if image.size != source:
+                    raise ValueError(f"Expected {source}, found {image.size} in {path}")
+                left, top, width, height = args.crop or (0, 0, *source)
+                if min(left, top) < 0 or min(width, height) < 1 or left + width > source[0] or top + height > source[1]:
+                    raise ValueError(f"Keep the crop inside the {source[0]} x {source[1]} frames")
+                w = min(args.width, width)
+                part = image.convert("RGB").crop((left, top, left + width, top + height))
+                block.append((number - args.zero, part.resize((w, max(1, round(w * height / width))), Image.LANCZOS)))
+        blocks.append(block)
+    w, h = blocks[0][0][1].size
+    columns = min(args.columns, len(blocks[0]))
+    tall = math.ceil(len(blocks[0]) / columns) * (h + 4) + 20
+    sheet = Image.new("RGB", (columns * (w + 4) - 4, len(blocks) * tall), "#18191c")
+    draw = ImageDraw.Draw(sheet)
+    for i, (label, block) in enumerate(zip(labels, blocks)):
+        draw.text((4, i * tall + 4), label, fill="white")
+        for j, (number, picture) in enumerate(block):
+            x, y = (j % columns) * (w + 4), i * tall + 20 + (j // columns) * (h + 4)
+            sheet.paste(picture, (x, y))
+            draw.text((x + 5, y + 4), str(number), fill="white", stroke_width=1, stroke_fill="black")
+    return sheet
+
+
+def light(args):
+    """How much of each picture is bright, above the quietest one. Down to a tenth of the peak it still counts as light."""
+    report = []
+    for folder in args.takes:
+        shown = []
+        for number, path in span(folder, args):
+            picture = load(path)
+            bright = picture[region(args.region, picture.shape)] @ np.array([.299, .587, .114], np.float32) >= args.level
+            shown.append((number - args.zero, 100 * float(bright.mean())))
+        rest = min(share for _, share in shown)
+        shown = [(number, share - rest) for number, share in shown]
+        peak = max(share for _, share in shown)
+        lit = [number for number, share in shown if peak and share >= .1 * peak]
+        report.append(dict(take=str(folder), first=lit[0] if lit else None, last=lit[-1] if lit else None, lit=len(lit),
+                           strong=sum(bool(peak) and share >= .5 * peak for _, share in shown), peak=round(peak, 2),
+                           shares={number: round(share, 2) for number, share in shown}))
+    return report
+
+
+def span(folder, args):
+    if args.first > args.last:
+        raise ValueError("Put --first before --last")
+    return selected(folder, range(args.first, args.last + 1))
 
 
 def load(path):
@@ -170,6 +231,22 @@ def tones(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    every = commands.add_parser("frames", help="Lay out every picture between two frames, one block per take")
+    lamp = commands.add_parser("light", help="Count for how many frames the light of each take is on screen")
+    for command in (every, lamp):
+        command.add_argument("takes", type=Path, nargs="+", help="Folders of numbered frames, the earlier version first")
+        command.add_argument("--first", type=int, required=True, help="First frame number")
+        command.add_argument("--last", type=int, required=True, help="Last frame number")
+        command.add_argument("--zero", type=int, default=0, help="Frame number to count from, such as the start of the attack")
+    every.add_argument("--label", action="append", help="Name of a take. Repeat, one per take")
+    every.add_argument("--columns", type=int, default=7)
+    every.add_argument("--width", type=int, default=360, help="Maximum width per image in pixels")
+    every.add_argument("--crop", type=int, nargs=4, metavar=("LEFT", "TOP", "WIDTH", "HEIGHT"),
+                       help="Same crop in source pixels for every frame")
+    every.add_argument("-o", "--output", type=Path, required=True, help="New .png or .jpg path")
+    lamp.add_argument("--region", help="rect:LEFT,TOP,WIDTH,HEIGHT or ring:X,Y,INNER,OUTER in frame pixels")
+    lamp.add_argument("--level", type=float, default=170, help="Brightness from 0 to 255 that counts as light")
+    lamp.add_argument("-o", "--output", type=Path, help="Also write the report as JSON")
     grid = commands.add_parser("seeds", help="Compare three casts and a new replay of the first as a PNG")
     grid.add_argument("takes", type=Path, nargs=4, help="Four folders in order A B C A-replay")
     grid.add_argument("--frame", type=int, action="append", required=True, help="Frame number to compare. Repeat for more")
@@ -198,9 +275,18 @@ def main():
     try:
         if args.output and args.output.exists():
             raise ValueError("Choose a new output filename to keep the earlier take")
-        if args.command == "seeds":
-            seeds(args).save(args.output)
+        if args.command in ("seeds", "frames"):
+            (seeds if args.command == "seeds" else frames)(args).save(args.output)
             print(args.output)
+            return
+        if args.command == "light":
+            report = light(args)
+            if args.output:
+                args.output.write_text(json.dumps(report, indent=2), encoding="utf-8")
+            for take in report:
+                print(f"{take['take']}: light on {take['lit']} frames, from {take['first']} to {take['last']}, "
+                      f"{take['strong']} of them at half its peak or more")
+                print("  ", " ".join(f"{number}:{share:g}" for number, share in take["shares"].items()))
             return
         if args.command == "strip":
             if args.count < 2 or args.cell < 32:

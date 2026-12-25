@@ -1,6 +1,7 @@
 """Run from the repository root with python -B -m unittest discover -s tests."""
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,18 @@ class VfxTools(unittest.TestCase):
         result = subprocess.run([sys.executable, "-B", str(REPO / "tools" / "sync_claude_code.py"), "--check"],
                                 text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_links_between_the_guides_lead_somewhere(self):
+        def anchors(path):
+            headings = re.findall(r"^#+ (.+)$", path.read_text(encoding="utf-8"), re.M)
+            return {re.sub(r"[^\w\- ]", "", h.lower()).strip().replace(" ", "-") for h in headings}
+        for page in [REPO / "README.md", *(REPO / "skills").rglob("*.md")]:
+            for target in re.findall(r"\]\((?!https?:)([^)\s]+)\)", page.read_text(encoding="utf-8")):
+                name, _, anchor = target.partition("#")
+                goal = (page.parent / name).resolve() if name else page
+                self.assertTrue(goal.exists(), f"{page.name} links to {target}")
+                if anchor:
+                    self.assertIn(anchor, anchors(goal), f"{page.name} links to {target}")
 
     def test_pressure_replay(self):
         sheets = []
@@ -74,6 +87,32 @@ class VfxTools(unittest.TestCase):
         self.cli(*args, "--crop", 0, 0, 180, 97, "-o", "bad.png", error="inside")
         self.cli("measure.py", "tones", "first/shot002.png", "first", "--tone", "hot=#FFFFFF",
                  "--film-region", "rect:0,0,180,113", error="inside")
+
+    def test_every_frame_and_how_long_the_light_stays(self):
+        # Two takes of the same slash. It opens on frame 12 in both. One is gone after three frames, the other fades for six.
+        for name, widths in (("before", (0, 0, 80, 80, 60, 0, 0, 0, 0)), ("now", (0, 0, 80, 80, 80, 60, 40, 20, 4))):
+            folder = self.root / name
+            folder.mkdir()
+            for n, width in enumerate(widths, 10):
+                frame = Image.new("RGB", (200, 100), "#402020")
+                frame.paste("white", (180, 0, 200, 100))  # a lamp in the scene
+                frame.paste("#FFE0A0", (0, 20, width, 80))
+                frame.save(folder / f"take_{n:03d}.png")
+        span = ["--first", 10, "--last", 18, "--zero", 10]
+        shown = self.cli("measure.py", "light", "before", "now", *span, "-o", "light.json")
+        self.assertIn("before: light on 3 frames, from 2 to 4", shown)
+        before, now = json.loads((self.root / "light.json").read_text())
+        self.assertEqual((before["lit"], before["last"], before["shares"]["0"]), (3, 4, 0))
+        self.assertEqual((now["first"], now["lit"], now["strong"]), (2, 6, 5))
+        self.cli("measure.py", "frames", "before", "now", *span, "--columns", 5, "--width", 100, "--crop", 0, 0, 100, 100,
+                 "--label", "Played", "--label", "Now", "-o", "every.png")
+        with Image.open(self.root / "every.png") as sheet:
+            self.assertEqual(sheet.size, (5 * 104 - 4, 2 * (2 * 104 + 20)))
+            for take, there in enumerate((False, True)):  # attack frame 5, first in the second row, is dark before and lit now
+                pixel = sheet.getpixel((30, take * 228 + 20 + 104 + 50))
+                self.assertEqual(pixel == (255, 224, 160), there)
+        self.cli("measure.py", "frames", "before", *span, "--label", "A", "--label", "B", "-o", "no.png", error="one --label per take")
+        self.cli("measure.py", "light", "before", "--first", 12, "--last", 40, error="Missing frames")
 
 
 if __name__ == "__main__":
