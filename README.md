@@ -5,7 +5,7 @@ Two skills for Codex and Claude Code that cover designing game effects, building
 | Skill | Start here when you want to… |
 | --- | --- |
 | [`vfx-art-direction`](skills/vfx-art-direction/SKILL.md) | Explore a visual identity, turn references into prompts, design a style from scratch or plan a sequence of key poses. Works independently of Unity. |
-| [`stylized-unity-vfx`](skills/stylized-unity-vfx/SKILL.md) | Build or refine an effect in seven stages. Includes procedural variation, particle and flipbook recipes, 3D smoke and checks for color, timing and interruption. |
+| [`stylized-unity-vfx`](skills/stylized-unity-vfx/SKILL.md) | Build or refine an effect in seven stages. Includes a style guide for slashes of light, procedural variation, particle and flipbook recipes, 3D smoke and checks for color, timing and interruption. |
 
 ## Install
 
@@ -66,7 +66,7 @@ Start Claude Code in the project and type `/` to pick a skill by name. If the sk
 
 ### Update and requirements
 
-To update an existing install, copy the new files over the old ones instead of deleting the folder first. Project notes you added, such as `references/project-*.md`, stay in place and the skill reads them. If you use both tools in one project, keep a copy of those notes in each install.
+To update an existing install, copy the new files over the old ones instead of deleting the folder first. Project notes you added, such as `references/project-*.md`, stay in place and the skill reads them. That is also where approved numbers belong, for example a [card for each slash](skills/stylized-unity-vfx/references/slashes.md#fill-in-a-slash-card). If you use both tools in one project, keep a copy of those notes in each install.
 
 Image generation requires an available image tool. Claude Code has none built in, so connect one, use your own API or supply the concept art. Without one you still get the prompts. Authoring and testing in Unity depend on the editor access and packages available in your project.
 
@@ -76,7 +76,7 @@ The examples use the Codex `$` prefix. In Claude Code, start the message with th
 
 > Use $vfx-art-direction to design a heavy ground impact. Use cel cutouts for the broken pressure rim and painted vapor for the displaced dust. Keep the warning circle visible and the effect dimmer than the player’s attack. Give me a four-pose sheet and a prompt for each pose.
 
-Choose from [seven presets](skills/vfx-art-direction/references/presets.md) or [develop an original style](skills/vfx-art-direction/references/original-direction.md). The [brief templates](skills/vfx-art-direction/references/brief.md) cover camera, scale, motion, timing and handoff.
+Choose from [eight presets](skills/vfx-art-direction/references/presets.md) or [develop an original style](skills/vfx-art-direction/references/original-direction.md). The [brief templates](skills/vfx-art-direction/references/brief.md) cover camera, scale, motion, timing and handoff.
 
 ## Bring it into Unity
 
@@ -85,6 +85,12 @@ Choose from [seven presets](skills/vfx-art-direction/references/presets.md) or [
 The [authoring guide](skills/stylized-unity-vfx/references/authoring.md) includes six effect families, a Shader Graph flipbook sampler and a numbered 2 × 2 test sheet example. Compare the pilot against the concept before adding detail.
 
 The [force and variation guide](skills/stylized-unity-vfx/references/force-and-variation.md) shows how to give each cast a different silhouette while keeping the hit readable. Try a radial dust front, two changing curls, a backward launch reaction or a sharp character hit with one faint dust wave.
+
+## Keep slashes in one style
+
+> Use $stylized-unity-vfx to build a quick rising cut for my swordfighter in the house style. Start from the slash card of the horizontal cut. Keep the hit frame.
+
+The [slash guide](skills/stylized-unity-vfx/references/slashes.md) covers cuts, spins, thrusts and palm strikes drawn as light. It has a timeline that opens in three to four frames and then takes its time to leave, the layers that read as energy instead of a flat pane, the formulas for the shape, three steps of weight and a table that turns comments such as “too slow” or “it disappears too fast” into the one thing to change. Its numbers come from ten slashes that went through many rounds of play and correction. Fill in the card at the end for each slash you approve, and the next one starts from there.
 
 ## Work in stages
 
@@ -119,6 +125,13 @@ Start with clean images, GIFs or clips. To [compare cast variation](skills/styli
 
 ```sh
 python skills/stylized-unity-vfx/scripts/measure.py seeds cast17 cast29 cast43 repeat17 --frame 2 --frame 9 --frame 22 -o seeds.png
+```
+
+To see how an effect opens and leaves, lay out every picture of two versions and count how long the light stays.
+
+```sh
+python skills/stylized-unity-vfx/scripts/measure.py frames before now --first 57 --last 70 -o every_frame.png
+python skills/stylized-unity-vfx/scripts/measure.py light before now --first 57 --last 84
 ```
 
 For an optional interactive comparison, `compare.py` uses Python 3.9+ and the standard library. From the repository root, supply two folders of matching PNG or JPEG frames with consecutive numeric suffixes. This example assumes a 60 fps capture with at least 37 frames.

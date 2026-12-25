@@ -95,9 +95,25 @@ For an eroding shape, sweep a mask threshold and retain a narrow contrasting lip
 - **Aura** — Keep the character readable through a broken, irregular envelope. Anchor the base, build scalloped crests at multiple radii, and cut through the glass during release. Separate the surge timing from individual flickers.
 - **Energy and beams** — Start at the source and open the body quickly. Preserve an overlapping, torn rim in the rear view and build a separate contact event. Avoid parallel filaments, stripe seams and a solid disk on the end. Follow the camera and origin rules of the ability.
 - **Ice and water** — Stagger facets along the actual front. Let chips catch light in short groups. Drag cold smoke along the floor. Check transmitted ground contrast through a water sheet, keep the foam broken and give the return splash its own trajectory.
-- **Slash** — Attach a held sweep to the measured base and tip paths over time. The first-person view may need its own projected path. An independent flying cut travels edge first and keeps the cutting plane readable from behind.
+- **Slash** — Attach a held sweep to the measured base and tip paths over time. The first-person view may need its own projected path. An independent flying cut travels edge first and keeps the cutting plane readable from behind. For a slash of light use the timeline, layers and breakup in [slashes](slashes.md).
 - **Blast or collapse** — Check the unlit mass in two side views. Give each lobe a front and back, irregular gaps and distinct sizes. Detach embers and dust after the impulse. Track one smoke puff as it rises on fixed local axes. Cut holes through its interior, shear edges, then separate wisps. Never wrap smoke back into flame.
 - **Pull or vortex** — Make loose material show pickup, acceleration and release. Record a locked view in addition to a moving pass. Compare changes in the waist, crest and contact patch independently.
+
+## Tie the effect to the attack
+
+An effect that looks right on its own can still feel detached. These points came up again and again once attacks were played.
+
+- **One clock.** Run drawings, pieces, light, scene dim and lens on the attack's own time, so a hit pause holds them together. What belongs to the target, such as its star and sparks, runs on through the pause. With everything frozen a hit looks stuck.
+- **A hit can come first.** In a running game an effect often starts a frame after its cue. If the hit lands before the strike is drawn, the pause freezes a picture without it. Jump to the strike when a hit arrives up to two frames early. Allow no lead where an earlier hit of the same attack could trigger it.
+- **Travel, then stay.** Follow the attacker while they still step forward, then leave the effect in the world. Plant a landing strike where they arrive and not after a fixed time. On another player's screen the network shows them late, so follow until they are there.
+- **Interruptions.** Before the strike the light goes at once, while a dimmed scene and a changed lens ease back over about 0.15 seconds. After the strike it finishes where it is.
+- **Who sees what.** Light, star and marks are for everyone. Scene dim, lens and anything else done to the whole picture belong to the attacking player and stay off with a reduced-motion setting. Give every target its own star, but show smoke, dark frame and camera kick once per swing.
+- **Dim toward black.** A tinted dim can be brighter than a dark wall and lighten it. Measure two background points in the running game. Sink a glowing sky further than the floor under the fight, dim less in levels that are dark to begin with, and check that warnings stay readable in the darkest frame.
+- **Exposure.** A level with another exposure turns white into cream. Let the effect's shader read the exposure and make up for most of the difference.
+- **Close to the lens.** In a narrow room the camera comes so near that a slash fills the screen. Fade light out between about 2 m and 0.6 m from the camera.
+- **Large targets.** Armor that reaches around the attacker hides the light. Draw the light a little toward the camera over the target, but keep it behind the attacker's own body.
+- **Camera.** A tighter lens, a small lean and a shake along the swing add weight. Do not slide or turn the camera sideways during an attack. If the body hides the hit, change the light instead.
+- **The target's own flash.** Check how a white hit flash reacts to the effect's light. A flash that is multiplied by nearby lights can flood the screen.
 
 ## Portability
 

@@ -78,6 +78,10 @@ In Unity import with sRGB off, Clamp for one-shots and Repeat only for a tiling 
 
 Use two masks. The first gives the shape. Slide a second, patchy mask across it and let it open holes along the edge. Keep a thin contrasting lip where the two meet. Move the second mask at a different speed from the shape, or the holes will look printed on.
 
+## Carry a veil apart
+
+A drawn sheet of smoke that only fades looks like a picture being turned down. Draw it once, then make each later drawing by tracing every pixel back through a flow: outward, up, dragged along by the swing, and round eddies. Build the eddies from waves that come from all sides, because noise on a grid gives square curls. Open the holes in the smoke's own coordinates, so the flow stretches them with it. Let the low end go first, or it stays behind as a gray column. Burst to about four fifths of the final size while the hit flash still shows, and keep the smoke darker until the flash is gone.
+
 ## Sculpt smoke and dust in 3D
 
 Use this route when depth layers still collapse on a turn, when internal occlusion matters, or to bake a new flipbook. A study in Blender can supply the placement and motion of particles without shipping the meshes. `smoke_sequence.py` makes a run of different 3D shapes in Blender. Lumps grow, tunnels cut through them and pieces separate.
@@ -108,6 +112,6 @@ Neither stock particle renderer plays a long mesh sequence by age. A Particle Sy
 
 ## Time the layers
 
-Effects feel light when everything ends together. In the [source demonstration](https://www.youtube.com/watch?v=8SPHFJUQk1s&t=258s) light streaks last up to 0.12 s, wind 0.14 s and dust 0.52 s. Keep that order and scale it to the attack. Dust starts where the force passes, not everywhere at once. Stones go up, dust goes out.
+Effects feel light when everything ends together. In the [source demonstration](https://www.youtube.com/watch?v=8SPHFJUQk1s&t=258s) light streaks last up to 0.12 s, wind 0.14 s and dust 0.52 s. Keep that order and scale it to the attack. A slash of light has [its own timeline](slashes.md#the-timeline), with streaks that outlast its body. Dust starts where the force passes, not everywhere at once. Stones go up, dust goes out.
 
 For the largest hits only, try one darkened frame followed by two bright ones at 60 fps. It marks the exact moment of contact. Leave it off normal attacks and effects that can overlap. Give it a setting for players sensitive to flashes and warn reviewers before showing it.

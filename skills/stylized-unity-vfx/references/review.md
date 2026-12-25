@@ -10,6 +10,8 @@ Write a short brief alongside the local takes. Include the user's actual correct
 
 > Judge the requested gate only. Check the actual images and, where applicable, the decoded motion at player size and full speed before stepping through frames. Can you identify the action and count the real hits? Does the air move away from its source? What is fixed across seeds and what visibly changes? Name the weakest point. Return PASS or REVISE with the exact view, frame or time, what you saw and a concrete fix for any blocker.
 
+A critic also helps when approval stays with the user. Put the version the user saw last above the new one, quote what was turned down before, and ask for one change per effect with frame numbers. Say openly which later changes the critic has not seen.
+
 Record who reviewed what. On REVISE, change the cause, recapture and get a new verdict before advancing. A delegated pass covers that gate only. Keep publication, merging and gameplay changes within the user's authorization.
 
 ## Sample the Unity effect
@@ -21,6 +23,39 @@ Record who reviewed what. On REVISE, change the cause, recapture and get a new v
 - For Shuriken disable auto random seeds on each emitter and assign repeatable seeds. Reset once. For each subsequent step, [`particles.Simulate(dt, true, false, false)`](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/ParticleSystem.Simulate.html) advances the hierarchy from the previous state using the supplied interval. Avoid stepping the children twice. For procedural meshes sample the same elapsed seconds explicitly. Inspect time zero, the final emitted frame, the first frame after interruption and the empty tail. Open actual frames and check for repeats, cropping, missing textures or compression artifacts.
 
 Match baseline and candidate lens, framing, seed, trigger, clock and post stack. Capture at gameplay resolution. Unity measures viewport coordinates from the bottom left. Convert a visible `Camera.WorldToViewportPoint` result to top-left image coordinates with `(u * width, (1 - v) * height)`. Reject points behind the camera. Include the viewport offset for a partial target and measure again after cropping or resizing.
+
+## Lay out every frame
+
+Key frames and slow motion hide how an effect opens and leaves. Lay out every picture of the opening and the fade, the last version above the new one. Labels count from `--zero`, for example the frame on which the attack starts.
+
+```sh
+python scripts/measure.py frames before now --first 57 --last 70 --zero 53 --crop 180 150 920 560 --label "Seen last" --label "Now" -o every_frame.png
+python scripts/measure.py light before now --first 57 --last 84 --zero 53 --region rect:180,150,920,560
+```
+
+Read the sheet row by row. The first picture should show a beginning and not the finished shape. Three pictures in a row that look alike are a stall. A part that returns after its place went dark is a relight. Compare how long the effect takes to open and how long it stays.
+
+`light` counts the pictures in which bright pixels are left, above the quietest picture of the range. Keep camera, stage and region the same for all takes. Lamps, bloom and a returning background count as light too, so set the region tightly and raise `--level` until the pictures without the effect read near zero. The number of pictures at half the peak or more is the steadier one. If the effect is switched on by a clip, read its exact times there as well.
+
+## Prove what did not change
+
+When effects share a script, shader, material or texture, a fix for one can alter the others. Before the change, store a fingerprint of every drawing the script builds, such as a hash of its vertices, colors and UVs. Afterwards only the drawings you meant to change may differ. For a shader or material film an approved moment again from the same camera and compare the pictures. Tell the user what stayed identical as well as what changed.
+
+## What only play shows
+
+Takes from an editor stage pass effects that fail in the game. Try each of these before calling an attack effect done, and report the ones that did not run.
+
+| Try | Look for |
+| --- | --- |
+| Real button presses at normal speed | A hit whose effect comes a frame late, an effect that feels slower or shorter than on film |
+| The whole chain, then the button hammered | Leftovers of one attack that clutter the next, effects that pile up |
+| Arm's length from the largest target | Light hidden by armor or by the attacker's own body |
+| Camera turned by 30 and 60 degrees | Sheets that become pale panes, streaks that look like petals, lines that look like hoops |
+| A narrow room | Light that fills the screen |
+| The brightest and the darkest level | Cream instead of white, targets lost in a scene dim |
+| Dodging out of every phase | Light, dim or lens left behind, a picture that jumps |
+| A second player | Effects that stop short of the attacker, private camera effects on the wrong screen |
+| A boss that attacks at the same time | Warnings covered or dimmed away |
 
 ## Compare three seeds and a repeat
 

@@ -14,6 +14,14 @@ For luminous transformations, orbiting charges and radial releases.
 
 > Create a clean real-time 3D effect study of [event] at [beat], [scale] around [origin], seen from [view]. Let three tapered molten-gold streamers and one icy cyan thread trace [path] on different tilted planes. Cut amber facets into the broad gold surfaces, sharpen the tips, and place a single white glint at [cue]. Preserve dark wedges between streams and keep [subject] visible. Show [contact response] against midnight indigo with only local light spill. A few diamond splinters show the flow. No lens streaks, lettering or opaque luminous ball.
 
+## Luminous slash
+
+For cuts, spins and thrusts of a weapon that should read as energy.
+
+> Draw a gameplay VFX key pose of [attack and instant], one arc of light sweeping [direction] through [degrees] around [character and weapon], [radius] wide, seen from [camera]. Give it a crisp white-hot rim that runs out to a point at both ends and burns brightest where it crosses [target]. Let molten [main color] fall away from the rim toward the inside in long uneven stripes with dark gaps between them, and set one thin [cool accent] line near the inner edge. Weave two loose gold strands with [motif] around the arc. Wrap the rim in a tight warm glow that softens into a faint wide haze outside the arc and leaves its inside clear. Keep [protected subject] visible through the opening. Put one small star with unequal rays on the contact and a warm reflection on the nearest floor, in a scene sunk to near black. Exclude a flat white band, smoke, afterimages, lens flares, hard outlines and text.
+
+For a slash that will be built, ask for the opening with half of the arc, the hit and the breakup into a few long streaks.
+
 ## Dry brush
 
 For wind, dashes and movement trails where pressure changes define the form.
